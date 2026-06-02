@@ -157,4 +157,91 @@ public class QldtController {
         }
         return jdbcTemplate.queryForList(proc);
     }
+    // 1. NGHIỆP VỤ: THÊM MỚI LỚP HỌC PHẦN (CREATE)
+@PostMapping("/admin/lop-hoc-phan")
+public ResponseEntity<?> createLopHocPhan(@RequestBody Map<String, Object> body) {
+    try {
+        String sql = "INSERT INTO LopHocPhan (MaLHP, MaHP, MaGV, MaPhong, LichHoc, SiSoHienTai, SiSoToiDa) VALUES (?, ?, ?, ?, ?, 0, ?)";
+        jdbcTemplate.update(sql, 
+            body.get("maLHP"), 
+            body.get("maHP"), 
+            body.get("maGV"), 
+            body.get("maPhong"), 
+            body.get("lichHoc"), 
+            Integer.parseInt(body.get("siSoToiDa").toString())
+        );
+        return ResponseEntity.ok(Map.of("message", "Khởi tạo lớp học phần mới trên hệ thống thành công!"));
+    } catch (Exception e) {
+        return ResponseEntity.badRequest().body(Map.of("message", "Mã lớp học phần bị trùng hoặc sai lệch ràng buộc khóa ngoại (Mã môn/Mã GV) dưới DB!"));
+    }
+}
+
+// 2. NGHIỆP VỤ: CHỈNH SỬA LỚP HỌC PHẦN (UPDATE)
+@PutMapping("/admin/lop-hoc-phan")
+public ResponseEntity<?> updateLopHocPhan(@RequestBody Map<String, Object> body) {
+    try {
+        String sql = "UPDATE LopHocPhan SET MaHP = ?, MaGV = ?, MaPhong = ?, LichHoc = ?, SiSoToiDa = ? WHERE MaLHP = ?";
+        int rows = jdbcTemplate.update(sql, 
+            body.get("maHP"), 
+            body.get("maGV"), 
+            body.get("maPhong"), 
+            body.get("lichHoc"), 
+            Integer.parseInt(body.get("siSoToiDa").toString()),
+            body.get("maLHP")
+        );
+        if (rows > 0) return ResponseEntity.ok(Map.of("message", "Cập nhật thông tin lớp học phần thành công!"));
+        return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy mã lớp học phần yêu cầu chỉnh sửa!"));
+    } catch (Exception e) {
+        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+    }
+}
+
+// 3. NGHIỆP VỤ: XÓA LỚP HỌC PHẦN (DELETE)
+@DeleteMapping("/admin/lop-hoc-phan")
+public ResponseEntity<?> deleteLopHocPhan(@RequestParam String maLHP) {
+    try {
+        int rows = jdbcTemplate.update("DELETE FROM LopHocPhan WHERE MaLHP = ?", maLHP);
+        if (rows > 0) return ResponseEntity.ok(Map.of("message", "Xóa lớp học phần khỏi hệ thống thành công!"));
+        return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy mã lớp học phần yêu cầu xóa!"));
+    } catch (Exception e) {
+        return ResponseEntity.badRequest().body(Map.of("message", "Không thể xóa lớp học phần này do đã phát sinh lịch sử sinh viên bấm chọn đăng ký học!"));
+    }
+}
+
+// 1. THÊM MỚI GIẢNG VIÊN (CREATE)
+@PostMapping("/admin/giang-vien")
+public ResponseEntity<?> createGiangVien(@RequestBody Map<String, String> body) {
+    try {
+        String sql = "INSERT INTO GiangVien (MaGV, HoTen, MaKhoa, HocVi) VALUES (?, ?, ?, ?)";
+        jdbcTemplate.update(sql, body.get("maGV"), body.get("hoTen"), body.get("maKhoa"), body.get("hocVi"));
+        return ResponseEntity.ok(Map.of("message", "Thêm mới thông tin giảng viên thành công!"));
+    } catch (Exception e) {
+        return ResponseEntity.badRequest().body(Map.of("message", "Mã giảng viên đã tồn tại hoặc sai lệch cấu trúc bảng gốc!"));
+    }
+}
+
+// 2. CẬP NHẬT THÔNG TIN GIẢNG VIÊN (UPDATE)
+@PutMapping("/admin/giang-vien")
+public ResponseEntity<?> updateGiangVien(@RequestBody Map<String, String> body) {
+    try {
+        String sql = "UPDATE GiangVien SET HoTen = ?, MaKhoa = ?, HocVi = ? WHERE MaGV = ?";
+        int rows = jdbcTemplate.update(sql, body.get("hoTen"), body.get("maKhoa"), body.get("hocVi"), body.get("maGV"));
+        if (rows > 0) return ResponseEntity.ok(Map.of("message", "Cập nhật hồ sơ giảng viên thành công!"));
+        return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy mã giảng viên yêu cầu sửa!"));
+    } catch (Exception e) {
+        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+    }
+}
+
+// 3. XÓA GIẢNG VIÊN KHỎI HỆ THỐNG (DELETE)
+@DeleteMapping("/admin/giang-vien")
+public ResponseEntity<?> deleteGiangVien(@RequestParam String maGV) {
+    try {
+        int rows = jdbcTemplate.update("DELETE FROM GiangVien WHERE MaGV = ?", maGV);
+        if (rows > 0) return ResponseEntity.ok(Map.of("message", "Xóa tài khoản giảng viên khỏi hệ thống thành công!"));
+        return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy mã giảng viên yêu cầu xóa!"));
+    } catch (Exception e) {
+        return ResponseEntity.badRequest().body(Map.of("message", "Không thể xóa do giảng viên này đang đứng tên phụ trách lớp học phần đang mở!"));
+    }
+}
 }
